@@ -5,8 +5,8 @@ import {brandsModel} from "./brands.js"
 const brandInOrderSchema=Schema({
     _id:{type:ObjectId,ref:"brands"}, //
     nameBrand: String,
-    description: String,
-    amount:Number,
+    nameItem: String,
+    qty:Number,
     price:Number
 });
 

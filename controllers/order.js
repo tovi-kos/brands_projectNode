@@ -62,7 +62,7 @@ export async function addOrder(req, res) {
         });
         let newOrder = new orderModel(req.body);
         newOrder.deadline.setDate(newOrder.deadline.getDate() + 14);
-        newOrder.totalPrice = Number(newOrder.brands.reduce((sum, b) => sum + Number(b.price) * Number(b.amount), 0)) + Number(newOrder.priceOrder);
+        newOrder.totalPrice = Number(newOrder.brands.reduce((sum, b) => sum + Number(b.price) * Number(b.qty), 0)) + Number(newOrder.priceOrder);
         console.log(newOrder);
         let data = await newOrder.save();
         res.json(data);

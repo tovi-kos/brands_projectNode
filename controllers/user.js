@@ -1,5 +1,8 @@
 // import { title } from "process";
 import { userModel } from "../models/user.js"
+import { generateToken } from "../utils/token.js";
+import axios from "axios";
+import https from "https";
 
 export async function getAllUsers(req, res) {
     try {
@@ -62,20 +65,33 @@ export async function addUser(req, res) {
         });
 
     try {
+        let existingUser = await userModel.findOne({ mail: req.body.mail });
+        if (existingUser) {
+            return res.status(401).json({
+                title: "error to add user",
+                message: "This email is already registered"
+            });
+        }
+
         let newUser = new userModel(req.body);
-        newUser.role = "user";
+        newUser.role = "USER";
         newUser.dateSignIn = Date.now();
         let data = await newUser.save();
-        res.json(data);
+        let tkn = generateToken(data);
+        // data.token = tkn;
+        let { password, ...user } = data;
+        console.log(data);
+        res.json({ ...data, token: tkn });
     }
     catch (err) {
-        console.log("err");
+        console.log("err" + err);
         res.status(400).json({
             title: "error cannot connect to add user",
             message: "something wrong "
         })
     }
 }
+
 export async function updateUserById(req, res) {
     let { id } = req.params;
 
@@ -84,8 +100,13 @@ export async function updateUserById(req, res) {
             title: "erorr to update user",
             message: "you can't change the password  "
         });
+    if (req.body.mail && req.body.mail == "" || req.body.userName && req.body.userName == "") {
+        return res.status(400).json({
+            title: "erorr to update user",
+            message: "you can't change the password  "
+        });
+    }
     try {
-
         let data = await userModel.findByIdAndUpdate(id, req.body, { new: true });
         if (!data)
             return res.status(400).json({
@@ -114,7 +135,7 @@ export async function updateUserPassword(req, res) {
         });
 
     try {
-        let data = await userModel.findByIdAndUpdate(id, {password}, { new: true });
+        let data = await userModel.findByIdAndUpdate(id, { password }, { new: true });
         if (!data)
             return res.status(400).json({
                 title: "erorr to update user password",
@@ -132,31 +153,62 @@ export async function updateUserPassword(req, res) {
 
 }
 export async function loginUser(req, res) {
-    if (!req.body.userName ||!req.body.password )
+    console.log("Request body:", req.body);
+
+    if (!req.body.mail || !req.body.password || !req.body.captchaToken) {
         return res.status(400).json({
-            title: "erorr login to user",
-            message: "you must enter userName and password"
+            title: "Error login to user",
+            message: "You must enter mail, password, and captchaToken"
         });
+    }
+
 
     try {
-        let data = await userModel.findOne({
-            userName: req.body.userName,
+
+        const agent = new https.Agent({ rejectUnauthorized: false });
+
+        const recaptchaSecret = process.env.RECAPTCHA_SECRET;
+
+        const recaptchaResponse = await axios.post(
+            `https://www.google.com/recaptcha/api/siteverify`,
+            null,
+            {
+                params: {
+                    secret: recaptchaSecret,
+                    response: req.body.captchaToken
+                },
+                httpsAgent: agent
+            }
+        );
+
+        if (!recaptchaResponse.data.success) {
+            return res.status(400).json({
+                title: "reCAPTCHA verification failed",
+                message: "Please complete the reCAPTCHA correctly."
+            });
+        }
+
+
+        let user = await userModel.findOne({
+            mail: req.body.mail,
             password: req.body.password
         });
-        if(!data)
+        if (!user)
             return res.status(400).json({
-                title: "erorr login to user",
-                message: "no find user to login "
+                title: "Error log in",
+                message: "User not found"
             });
-        res.json(data);
+        let tkn = generateToken(user);
+        // data.token = tkn;
+        user = user.toObject();
+        delete user.password;
+        res.json({ ...user, token: tkn });
     }
     catch (err) {
-        console.log("err");
+        console.log("err log" + err);
         res.status(400).json({
             title: "error cannot connect login to user",
             message: "something wrong "
         });
     }
 }
-
-

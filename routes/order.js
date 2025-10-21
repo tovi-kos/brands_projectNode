@@ -1,13 +1,14 @@
 import { Router } from "express";
 import {deleteOrderById, getAllOrders,addOrder,getAllOrdersByUserId,updateOrderById} from "../controllers/order.js"
+import{check,checkManager}from "../middlewares/validateToken.js"
 
 const router=Router();
 // ניתובים לכל הקריאות
 
-router.get("/",getAllOrders);
-router.get("/:id",getAllOrdersByUserId);
-router.post("/",addOrder);
-router.put("/:id",updateOrderById);
-router.delete("/:id",deleteOrderById);
+router.get("/",checkManager,getAllOrders);
+router.get("/:id",check,getAllOrdersByUserId);
+router.post("/",check,addOrder);
+router.put("/:id",checkManager,updateOrderById);
+router.delete("/:id",checkManager,deleteOrderById);
 
 export default router;

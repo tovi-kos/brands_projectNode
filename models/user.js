@@ -9,3 +9,4 @@ const userSchema = Schema({
 })
 
 export const userModel = model("users", userSchema);
+ 
